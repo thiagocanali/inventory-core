@@ -1,2 +1,5 @@
 """Vercel ASGI entrypoint."""
-from app.main import app as app
+
+from app.main import app
+
+__all__ = ["app"]
