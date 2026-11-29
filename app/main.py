@@ -8,10 +8,18 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.config import settings
 from app.db.session import engine
 
 logger = logging.getLogger("uvicorn.error")
-app = FastAPI(title="InventoryCore", version="0.1.0")
+is_development = settings.environment.lower() == "development"
+app = FastAPI(
+    title="InventoryCore",
+    version="0.1.0",
+    docs_url="/docs" if is_development else None,
+    redoc_url="/redoc" if is_development else None,
+    openapi_url="/openapi.json" if is_development else None,
+)
 
 
 @app.middleware("http")

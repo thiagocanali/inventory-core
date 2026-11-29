@@ -1,8 +1,11 @@
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
 
+from app.core.config import Settings
 from app.main import app
 
 client = TestClient(app)
@@ -24,3 +27,13 @@ def test_ready_unavailable():
 def test_ready_database():
     response = client.get("/health/ready")
     assert response.status_code == 200
+
+
+def test_development_database_url_defaults_to_local():
+    settings = Settings(environment="development")
+    assert settings.database_url == "postgresql+psycopg://inventory:inventory@localhost:5432/inventory"
+
+
+def test_database_url_required_outside_development():
+    with pytest.raises(ValidationError, match="DATABASE_URL must be set"):
+        Settings(environment="production")
