@@ -38,28 +38,26 @@ def test_real_commit_and_rollback(factory):
     with patch("app.db.uow.SessionLocal", factory):
         with unit_of_work() as session:
             session.add(Category(name="committed"))
-        with pytest.raises(RuntimeError, match="abort"):
-            with unit_of_work() as session:
-                session.add(Category(name="rolled back"))
-                session.flush()
-                raise RuntimeError("abort")
+        with pytest.raises(RuntimeError, match="abort"), unit_of_work() as session:
+            session.add(Category(name="rolled back"))
+            session.flush()
+            raise RuntimeError("abort")
         with unit_of_work() as session:
             assert session.scalars(select(Category.name)).all() == ["committed"]
 
 
 def test_negative_stock_rolls_back_entire_transaction(factory):
     with patch("app.db.uow.SessionLocal", factory):
-        with pytest.raises(IntegrityError):
-            with unit_of_work() as session:
-                category = Category(name="invalid stock")
-                session.add(category)
-                session.flush()
-                product = Product(
-                    category_id=category.id, sku="test", name="Test", price=Decimal("1.00")
-                )
-                session.add(product)
-                session.flush()
-                session.add(Inventory(product_id=product.id, quantity=-1))
+        with pytest.raises(IntegrityError), unit_of_work() as session:
+            category = Category(name="invalid stock")
+            session.add(category)
+            session.flush()
+            product = Product(
+                category_id=category.id, sku="test", name="Test", price=Decimal("1.00")
+            )
+            session.add(product)
+            session.flush()
+            session.add(Inventory(product_id=product.id, quantity=-1))
         with unit_of_work() as session:
             assert session.scalars(select(Category)).all() == []
             assert session.scalars(select(Product)).all() == []
