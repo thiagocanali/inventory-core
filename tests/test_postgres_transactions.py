@@ -91,7 +91,7 @@ def test_concurrent_conditional_stock_updates(factory):
         session.add(category)
         session.flush()
         product = Product(
-            category_id=category.id, sku="concurrent", name="Test", price=Decimal("1")
+            category_id=category.id, sku="concurrent", name="Test", price=Decimal(1)
         )
         session.add(product)
         session.flush()
