@@ -15,3 +15,5 @@
 - [ ] 13 Testes e segurança
 - [ ] 14 CI e documentação
 - [ ] 15 Entrega
+
+Phase 03 validation: PostgreSQL commit/rollback and stock constraint tests added; CI pending.

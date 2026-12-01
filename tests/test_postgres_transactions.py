@@ -1,0 +1,65 @@
+import os
+from decimal import Decimal
+from unittest.mock import patch
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import sessionmaker
+
+from app.db.base import Base
+from app.db.models import Category, Inventory, Product
+from app.db.uow import unit_of_work
+
+
+@pytest.fixture
+def factory():
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        pytest.skip("Requires the disposable GitHub Actions PostgreSQL service")
+    engine = create_engine(
+        "postgresql+psycopg://inventory:inventory@127.0.0.1:5432/inventory",
+        connect_args={"connect_timeout": 3},
+    )
+    schema = "test_" + uuid4().hex
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+        isolated = engine.execution_options(schema_translate_map={None: schema})
+        Base.metadata.create_all(isolated)
+        yield sessionmaker(bind=isolated, expire_on_commit=False)
+    finally:
+        with engine.begin() as conn:
+            conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
+        engine.dispose()
+
+
+def test_real_commit_and_rollback(factory):
+    with patch("app.db.uow.SessionLocal", factory):
+        with unit_of_work() as session:
+            session.add(Category(name="committed"))
+        with pytest.raises(RuntimeError, match="abort"):
+            with unit_of_work() as session:
+                session.add(Category(name="rolled back"))
+                session.flush()
+                raise RuntimeError("abort")
+        with unit_of_work() as session:
+            assert session.scalars(select(Category.name)).all() == ["committed"]
+
+
+def test_negative_stock_rolls_back_entire_transaction(factory):
+    with patch("app.db.uow.SessionLocal", factory):
+        with pytest.raises(IntegrityError):
+            with unit_of_work() as session:
+                category = Category(name="invalid stock")
+                session.add(category)
+                session.flush()
+                product = Product(
+                    category_id=category.id, sku="test", name="Test", price=Decimal("1.00")
+                )
+                session.add(product)
+                session.flush()
+                session.add(Inventory(product_id=product.id, quantity=-1))
+        with unit_of_work() as session:
+            assert session.scalars(select(Category)).all() == []
+            assert session.scalars(select(Product)).all() == []
