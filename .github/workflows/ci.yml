@@ -21,5 +21,8 @@ jobs:
           python-version: '3.12'
       - run: pip install '.[dev]'
       - run: ruff check .
-      - run: pytest --cov=app --cov-report=term-missing
+      - name: Tests with instrumented coverage
+        run: |
+          python -m coverage run --source=app -m pytest -q
+          python -m coverage report --show-missing --fail-under=30
       - run: docker build -t inventory-core:ci .
