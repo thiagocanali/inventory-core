@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from app.db.base import Base
-from app.db.models import Category, Inventory, Product
+from app.db.models import Category, Customer, Inventory, Order, Product, User
 from app.db.uow import unit_of_work
 
 
@@ -61,3 +61,23 @@ def test_negative_stock_rolls_back_entire_transaction(factory):
         with unit_of_work() as session:
             assert session.scalars(select(Category)).all() == []
             assert session.scalars(select(Product)).all() == []
+
+
+def test_duplicate_order_key_is_rejected(factory):
+    with patch("app.db.uow.SessionLocal", factory):
+        with unit_of_work() as session:
+            user = User(email="test@example.invalid", password_hash="fixture", role="seller")
+            customer = Customer(name="Fixture")
+            session.add_all([user, customer])
+            session.flush()
+            actor_id, customer_id = user.id, customer.id
+        fields = dict(
+            customer_id=customer_id, created_by=actor_id,
+            idempotency_key="same-request", status="completed",
+        )
+        with unit_of_work() as session:
+            session.add(Order(**fields))
+        with pytest.raises(IntegrityError), unit_of_work() as session:
+            session.add(Order(**fields))
+        with unit_of_work() as session:
+            assert len(session.scalars(select(Order)).all()) == 1
