@@ -71,10 +71,10 @@ def test_duplicate_order_key_is_rejected(factory):
             session.add_all([user, customer])
             session.flush()
             actor_id, customer_id = user.id, customer.id
-        fields = dict(
-            customer_id=customer_id, created_by=actor_id,
-            idempotency_key="same-request", status="completed",
-        )
+        fields = {
+            "customer_id": customer_id, "created_by": actor_id,
+            "idempotency_key": "same-request", "status": "completed",
+        }
         with unit_of_work() as session:
             session.add(Order(**fields))
         with pytest.raises(IntegrityError), unit_of_work() as session:
