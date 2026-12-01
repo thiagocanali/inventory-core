@@ -1,11 +1,28 @@
 # InventoryCore
-API de estoque transacional para lojas de eletrônicos. Fase 02: bootstrap.
 
-## Executar
-Copie `.env.example` para `.env` e execute `docker compose up --build -d`.
-Swagger: http://localhost:8000/docs. Health: `/health/live` e `/health/ready`.
-O banco não é exposto no host pelo Compose. Para testes locais, configure um PostgreSQL de testes separado e `DATABASE_URL` correspondente. Instale `pip install -e '.[dev]'` e execute `ruff check .` e `pytest`.
-O teste de readiness exige PostgreSQL real. As credenciais de exemplo são apenas para desenvolvimento.
+Backend em Python, FastAPI e PostgreSQL para evolução de operações de estoque.
+**Estado:** fundação e demonstração técnica; não é PDV ou gestão comercial pronto para produção.
 
-## Escopo atual
-Não há CRUD, autenticação ou migrations de domínio nesta fase. Veja `docs/architecture.md` e `ROADMAP.md`.
+## Funcionalidades verificadas
+
+- Página institucional pública em `/` e documentação FastAPI em `/docs`.
+- `/health/live` sem dependência de banco e `/health/ready` com verificação PostgreSQL.
+- Modelos SQLAlchemy para usuários, clientes, categorias, produtos, saldos, pedidos, itens e movimentos, com chaves estrangeiras, constraints e identificadores únicos.
+- Limites transacionais com `unit_of_work()`, incluindo rollback em exceções.
+- Testes PostgreSQL 16 descartável: commit, rollback, estoque negativo, chave de idempotência duplicada e atualizações concorrentes condicionais.
+
+**Ainda não implementados:** autenticação real, CRUD comercial, serviços de pedido/estoque completos, cancelamentos e migrations Alembic de domínio. A existência de modelos não significa que tabelas tenham sido aplicadas a qualquer banco remoto.
+
+## Desenvolvimento local
+
+Copie `.env.example` para um arquivo `.env` **local e não versionado**. Execute `docker compose up --build -d`.
+A API fica em `http://localhost:8000/docs`. O Compose não expõe o banco no host.
+As credenciais de exemplo são destinadas exclusivamente ao desenvolvimento; não as reutilize em produção.
+
+Para a suíte Python, instale `pip install -e '.[dev]'`, execute `ruff check .` e `pytest`. Os testes transacionais PostgreSQL exigem o serviço efêmero da CI (o teste pula fora desse ambiente, em vez de tocar em uma base remota). Consulte `docs/transactions.md`.
+
+## Verificação de CI
+
+GitHub Actions [#46604439113](https://github.com/thiagocanali/inventory-core/actions/runs/46604439113): Ruff, 11 casos `pytest`, PostgreSQL 16 descartável e build Docker aprovados. A cobertura instrumentada registrou 127/127 instruções (100%) nesse commit. Isso **não** certifica cobertura de todas as regras de negócio ou prontidão de produção.
+
+Consulte `ROADMAP.md`, `docs/domain.md` e `docs/transactions.md` para o trabalho ainda pendente.
