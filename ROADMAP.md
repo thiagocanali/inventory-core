@@ -17,3 +17,5 @@
 - [ ] 15 Entrega
 
 Phase 03 verification (PR #3): PostgreSQL 16 disposable tests cover real commit/rollback, negative inventory atomicity, duplicate order idempotency and concurrent conditional stock updates. GitHub Actions run 46604057892: 11 tests passed, Python coverage 100% of 127 measured statements, Docker build passed. This is a statement-level snapshot; it does not certify all business flows or production readiness.
+
+PR #2: readiness HTTP coberto por mocks isolados e PostgreSQL efêmero em GitHub Actions. Nenhuma migration ou dado remoto alterado.
