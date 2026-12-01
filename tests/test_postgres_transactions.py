@@ -1,10 +1,12 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -81,3 +83,35 @@ def test_duplicate_order_key_is_rejected(factory):
             session.add(Order(**fields))
         with unit_of_work() as session:
             assert len(session.scalars(select(Order)).all()) == 1
+
+
+def test_concurrent_conditional_stock_updates(factory):
+    with factory.begin() as session:
+        category = Category(name="concurrency")
+        session.add(category)
+        session.flush()
+        product = Product(
+            category_id=category.id, sku="concurrent", name="Test", price=Decimal("1")
+        )
+        session.add(product)
+        session.flush()
+        product_id = product.id
+        session.add(Inventory(product_id=product_id, quantity=1))
+    barrier = Barrier(2, timeout=5)
+
+    def decrement():
+        with factory.begin() as session:
+            session.connection().exec_driver_sql("SET LOCAL statement_timeout = '5s'")
+            barrier.wait()
+            result = session.execute(
+                update(Inventory)
+                .where(Inventory.product_id == product_id, Inventory.quantity >= 1)
+                .values(quantity=Inventory.quantity - 1)
+            )
+            return result.rowcount
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(decrement) for _ in range(2)]
+        assert sorted(future.result(timeout=10) for future in futures) == [0, 1]
+    with factory.begin() as session:
+        assert session.get(Inventory, product_id).quantity == 0
