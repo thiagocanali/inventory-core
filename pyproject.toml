@@ -12,6 +12,6 @@ dev = ["pytest>=8,<10", "httpx>=0.27,<1", "ruff>=0.9,<1", "pytest-cov>=6,<8"]
 include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: requires a running PostgreSQL test database"]
+markers = ["integration: requires the disposable GitHub Actions PostgreSQL 16 service"]
 [tool.ruff]
 line-length = 100
