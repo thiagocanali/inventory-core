@@ -5,7 +5,7 @@ Backend em Python, FastAPI e PostgreSQL para evolução de operações de estoqu
 
 ## Funcionalidades verificadas
 
-- Página institucional pública em `/` e documentação FastAPI em `/docs`.
+- Página institucional pública em `/` e documentação FastAPI em `/docs` (somente em `development`).
 - `/health/live` sem dependência de banco e `/health/ready` com verificação PostgreSQL.
 - Modelos SQLAlchemy para usuários, clientes, categorias, produtos, saldos, pedidos, itens e movimentos, com chaves estrangeiras, constraints e identificadores únicos.
 - Limites transacionais com `unit_of_work()`, incluindo rollback em exceções.
@@ -16,10 +16,11 @@ Backend em Python, FastAPI e PostgreSQL para evolução de operações de estoqu
 ## Desenvolvimento local
 
 Copie `.env.example` para um arquivo `.env` **local e não versionado**. Execute `docker compose up --build -d`.
-A API fica em `http://localhost:8000/docs`. O Compose não expõe o banco no host.
-As credenciais de exemplo são destinadas exclusivamente ao desenvolvimento; não as reutilize em produção.
+Swagger: http://localhost:8000/docs. Health: `/health/live` e `/health/ready`.
+O Compose não expõe o banco no host. As credenciais de exemplo são destinadas exclusivamente ao desenvolvimento; não as reutilize em produção.
+Em ambientes diferentes de `development`, defina `ENVIRONMENT` e `DATABASE_URL`; sem a URL do banco, a aplicação não inicia, e a documentação interativa fica desativada.
 
-Para a suíte Python, instale `pip install -e '.[dev]'`, execute `ruff check .` e `pytest`. Os testes transacionais PostgreSQL exigem o serviço efêmero da CI (o teste pula fora desse ambiente, em vez de tocar em uma base remota). Consulte `docs/transactions.md`.
+Para a suíte Python, instale o ambiente reproduzível com `uv sync --locked --extra dev` e execute `uv run --locked ruff check .` e `uv run --locked pytest`. Os testes transacionais PostgreSQL exigem o serviço efêmero da CI (o teste pula fora desse ambiente, em vez de tocar em uma base remota). Consulte `docs/transactions.md`.
 
 ## Verificação de CI
 
