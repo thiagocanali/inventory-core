@@ -35,11 +35,13 @@ def test_ready_success_with_mock_connection():
     connect.return_value.__enter__.return_value.execute.assert_called_once()
 
 
-def test_development_database_url_defaults_to_local():
-    settings = Settings(environment="development")
+def test_development_database_url_defaults_to_local(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    settings = Settings(environment="development", _env_file=None)
     assert settings.database_url == "postgresql+psycopg://inventory:inventory@localhost:5432/inventory"
 
 
-def test_database_url_required_outside_development():
+def test_database_url_required_outside_development(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     with pytest.raises(ValidationError, match="DATABASE_URL must be set"):
-        Settings(environment="production")
+        Settings(environment="production", _env_file=None)
