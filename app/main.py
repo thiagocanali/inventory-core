@@ -4,12 +4,13 @@ import time
 import uuid
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.db.session import engine
+from app.home import HOME_HTML
 
 logger = logging.getLogger("uvicorn.error")
 is_development = settings.environment.lower() == "development"
@@ -47,3 +48,8 @@ def ready():
     except SQLAlchemyError:
         return JSONResponse(status_code=503, content={"status": "unavailable"})
     return {"status": "ready"}
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home():
+    return HOME_HTML
